@@ -1,5 +1,5 @@
-<!-- ===== Matthew Json ===== -->
-<div id="Matthew" style="display: none;">
+<details>
+<summary>
 {
 "1": {
 "1": [
@@ -498,5 +498,5 @@
 ]
 }
 }
-</div>
-<!-- ===== Matthew Json end ===== -->
+</summary>
+</details>
