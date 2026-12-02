@@ -165,35 +165,4 @@ var KEY  = 'ntgMasterTest';
   }
 
   function fetchFrom(i) {
-    if (i >= URLS.length) { console.warn('Greek loader: all URLs failed'); return Promise.resolve(''); }
-    return fetch(URLS[i], { cache: 'no-cache' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.text();
-      })
-      .then(function (t) {
-        var j = pick(t);
-        if (!j) throw new Error('"' + KEY + '" not found in ' + URLS[i]);
-        console.log('Greek loader: loaded from ' + URLS[i]);
-        return j;
-      })
-      .catch(function (e) {
-        console.warn('Greek loader: ' + URLS[i] + ' failed:', e.message || e);
-        return fetchFrom(i + 1);
-      });
-  }
-
-  var cached = null;
-  try { cached = localStorage.getItem(CK); } catch (e) {}
-
-  ready(function () {
-    if (cached) inject(cached, 'cache');
-    fetchFrom(0).then(function (j) {
-      if (!j) return;
-      try { localStorage.setItem(CK, j); } catch (e) {}
-      if (!cached) inject(j, 'fetch');
-    });
-  });
-})();
-</script>
-<!-- ===== END GREEK JSON LOADER ===== -->
+    if (i >= URLS.length) { console.warn('Greek loader: all URLs failed'); return
