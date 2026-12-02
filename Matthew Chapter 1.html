@@ -171,6 +171,8 @@ var URL_ = 'https://aw1977g-coder.github.io/WAAtranslationNT/chaptermasterGreek.
         return r.text();
       })
       .then(function (t) {
+        console.log('Greek debug fetch start:', t.slice(0,200));
+        console.log('Greek debug keys:', Object.keys(JSON.parse(t).chapters || {}));
         var j = pick(t);
         if (!j) { console.warn('Greek loader: "' + KEY + '" not found in ' + URL_); return; }
         try { localStorage.setItem(CK, j); } catch (e) {}
