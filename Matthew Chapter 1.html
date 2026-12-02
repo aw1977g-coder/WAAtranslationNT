@@ -1,3 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matthew 1</title>
+</head>
+<body>
+
 <!-- ===== MASTER LOADER (same in every chapter, never changes) ===== -->
 <script>
 (function () {
@@ -115,7 +124,6 @@ var KEY  = 'ntgMasterTest';
   ];
   var VER  = 'v2'; // change this to force everyone's cache to refresh
   var CK   = 'ntgGreek_' + VER + '_' + KEY;
-
   function inject(txt, from) {
     if (document.getElementById('greek-data')) return;
     var s = document.createElement('script');
@@ -131,7 +139,6 @@ var KEY  = 'ntgMasterTest';
       else console.warn('Greek loader: master has no ntgInitGreek (old cached master? clear ntgMasterTest)');
     })();
   }
-
   // swap ids back into whole entries
   function expand(all, ch) {
     var W = all.NTGreekWords || {}, out = {};
@@ -146,7 +153,6 @@ var KEY  = 'ntgMasterTest';
     });
     return out;
   }
-
   function pick(text) {
     text = text.trim();
     if (text.charAt(0) === '{') {
@@ -158,12 +164,10 @@ var KEY  = 'ntgMasterTest';
     var e = d.getElementById(KEY);
     return e ? e.textContent : '';
   }
-
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
     else fn();
   }
-
   function fetchFrom(i) {
     if (i >= URLS.length) { console.warn('Greek loader: all URLs failed'); return Promise.resolve(''); }
     return fetch(URLS[i], { cache: 'no-cache' })
@@ -182,10 +186,8 @@ var KEY  = 'ntgMasterTest';
         return fetchFrom(i + 1);
       });
   }
-
   var cached = null;
   try { cached = localStorage.getItem(CK); } catch (e) {}
-
   ready(function () {
     if (cached) inject(cached, 'cache');
     fetchFrom(0).then(function (j) {
@@ -197,3 +199,6 @@ var KEY  = 'ntgMasterTest';
 })();
 </script>
 <!-- ===== END GREEK JSON LOADER ===== -->
+
+</body>
+</html>
