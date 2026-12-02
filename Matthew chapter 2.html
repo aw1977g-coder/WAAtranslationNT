@@ -3,10 +3,12 @@
 (function () {
   if (window.__ntgMasterLoaded) return;
   window.__ntgMasterLoaded = true;
-var URL_ = 'master and abilities.html';   // same address as in the Matthew 1 copy
+var URL_ = 'https://aw1977g-coder.github.io/WAAtranslationNT/master%20and%20abilities.html';
 var KEY  = 'ntgMasterTest';
   function run(m) {
     if (m.css) {
+      var old = document.getElementById('nt-ch-skin');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
       var st = document.createElement('style');
       st.id = 'nt-ch-skin';
       st.textContent = m.css;
@@ -31,7 +33,7 @@ var KEY  = 'ntgMasterTest';
       var m = { css: g('master-css'), mod: g('master-module'), js: g('master-classic') };
       if (!m.css && !m.js) return;
       try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {}
-      if (!cached) run(m);
+      run(m);
     })
     .catch(function () {});
 })();
@@ -66,7 +68,7 @@ var KEY  = 'ntgMasterTest';
 
 <p class="ntg-heading">The wise men from the east</p>
 
-<p><sup>1</sup> Now when Jesus was born in Bethlehem of Judea in the days of Herod the king, behold, wise men from the east came to Jerusalem,</p>
+<p><sup>1</sup> Now{G1161} when{G3588} Jesus{G2424} was born{G1080} in{G1722} Bethlehem{G965} of{G3588} Judea{G2449} in{G1722} the days{G2250} of Herod{G2264} the{G3588} king{G935}, behold{G2400}, wise men{G3097} from{G575} the east{G395} came{G3854} to{G1519} Jerusalem{G2414},</p>
 <p><sup>2</sup> saying, “Where is he who has been born King of the Jews? For we have seen his star in the east and have come to bow down before him.”</p>
 <p><sup>3</sup> When Herod the king heard this, he was troubled, and all Jerusalem with him.</p>
 <p><sup>4</sup> And gathering together all the chief priests and scribes of the people, he inquired of them where the Christ was to be born.</p>

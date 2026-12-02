@@ -7,6 +7,8 @@ var URL_ = 'https://aw1977g-coder.github.io/WAAtranslationNT/master%20and%20abil
 var KEY  = 'ntgMasterTest';
   function run(m) {
     if (m.css) {
+      var old = document.getElementById('nt-ch-skin');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
       var st = document.createElement('style');
       st.id = 'nt-ch-skin';
       st.textContent = m.css;
@@ -31,7 +33,7 @@ var KEY  = 'ntgMasterTest';
       var m = { css: g('master-css'), mod: g('master-module'), js: g('master-classic') };
       if (!m.css && !m.js) return;
       try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {}
-      if (!cached) run(m);
+      run(m);
     })
     .catch(function () {});
 })();
