@@ -119,13 +119,19 @@ var KEY  = 'ntgMasterTest';
 
 </div>
 
+</div>
+
+
 <!-- ===== GREEK JSON LOADER (only change KEY per chapter) ===== -->
 <script>
 (function () {
-  var KEY  = 'matthew-2';
-  var URL_ = 'https://aw1977g-coder.github.io/WAAtranslationNT/chaptermasterGreek.json';
-  var CK   = 'ntgGreek_' + KEY;
-
+  var KEY  = 'matthew-1';
+  var URLS = [
+    'https://aw1977g-coder.github.io/WAAtranslationNT/chaptermasterGreek.json',
+    'https://raw.githubusercontent.com/aw1977g-coder/WAAtranslationNT/main/chaptermasterGreek.json'
+  ];
+  var VER  = 'v2'; // change this to force everyone's cache to refresh
+  var CK   = 'ntgGreek_' + VER + '_' + KEY;
   function inject(txt, from) {
     if (document.getElementById('greek-data')) return;
     var s = document.createElement('script');
@@ -138,57 +144,69 @@ var KEY  = 'ntgMasterTest';
     (function go() {
       if (window.ntgInitGreek) { window.ntgInitGreek(); console.log('Greek loader: popups started'); return; }
       if (++tries < 100) setTimeout(go, 100);
-      else console.warn('Greek loader: master has no ntgInitGreek (old cached master? clear ntgMasterV1)');
+      else console.warn('Greek loader: master has no ntgInitGreek (old cached master? clear ntgMasterTest)');
     })();
   }
-
-  // swap the shared word ids back into full strings
+  // swap ids back into whole entries
   function expand(all, ch) {
     var W = all.NTGreekWords || {}, out = {};
     Object.keys(ch).forEach(function (v) {
       out[v] = ch[v].map(function (e) {
-        if (Array.isArray(e) && W[e[0]]) { var a = e.slice(); a[0] = W[e[0]]; return a; }
+        if (typeof e === 'string') return W[e] || e;
+        if (Array.isArray(e) && typeof W[e[0]] === 'string') {
+          var a = e.slice(); a[0] = W[e[0]]; return a;
+        }
         return e;
       });
     });
     return out;
   }
-
   function pick(text) {
     text = text.trim();
     if (text.charAt(0) === '{') {
       var all = JSON.parse(text);
-      var ch = (all.chapters && all.chapters[KEY]) || all[KEY];   // new format, then old flat format
+      var ch = (all.chapters && all.chapters[KEY]) || all[KEY];
       return ch ? JSON.stringify(expand(all, ch)) : '';
     }
     var d = new DOMParser().parseFromString(text, 'text/html');
     var e = d.getElementById(KEY);
     return e ? e.textContent : '';
   }
-
   function ready(fn) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn);
     else fn();
   }
-
-  var cached = null;
-  try { cached = localStorage.getItem(CK); } catch (e) {}
-
-  ready(function () {
-    if (cached) inject(cached, 'cache');
-    fetch(URL_, { cache: 'no-cache' })
+  function fetchFrom(i) {
+    if (i >= URLS.length) { console.warn('Greek loader: all URLs failed'); return Promise.resolve(''); }
+    return fetch(URLS[i], { cache: 'no-cache' })
       .then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.text();
       })
       .then(function (t) {
         var j = pick(t);
-        if (!j) { console.warn('Greek loader: "' + KEY + '" not found in ' + URL_); return; }
-        try { localStorage.setItem(CK, j); } catch (e) {}
-        if (!cached) inject(j, 'fetch');
+        if (!j) throw new Error('"' + KEY + '" not found in ' + URLS[i]);
+        console.log('Greek loader: loaded from ' + URLS[i]);
+        return j;
       })
-      .catch(function (e) { console.warn('Greek loader failed:', e); });
+      .catch(function (e) {
+        console.warn('Greek loader: ' + URLS[i] + ' failed:', e.message || e);
+        return fetchFrom(i + 1);
+      });
+  }
+  var cached = null;
+  try { cached = localStorage.getItem(CK); } catch (e) {}
+  ready(function () {
+    if (cached) inject(cached, 'cache');
+    fetchFrom(0).then(function (j) {
+      if (!j) return;
+      try { localStorage.setItem(CK, j); } catch (e) {}
+      if (!cached) inject(j, 'fetch');
+    });
   });
 })();
 </script>
 <!-- ===== END GREEK JSON LOADER ===== -->
+
+</body>
+</html>
