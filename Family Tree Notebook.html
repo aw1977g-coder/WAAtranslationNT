@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family Tree Notebook</title>
+<meta name="claude:search" content="A simple genealogy notebook for recording family members with birth and death details, parents, spouses and notes. Shows each person’s parents, spouse, children and siblings, with search and a copy-and-paste backup so the tree can move between phone and computer. Warm, paper-like look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf7f2;--fg:#2b2620;--mut:#7a7066;--card:#fff;--bd:#e3dbd0;--ac:#8a4b2a;--acf:#fff;--dg:#a33;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a17;--fg:#efe8de;--mut:#a39a8f;--card:#27231f;--bd:#3a342d;--ac:#d68a5c;--acf:#1d1a17;--dg:#e77}}
+:root[data-theme="dark"]{--bg:#1d1a17;--fg:#efe8de;--mut:#a39a8f;--card:#27231f;--bd:#3a342d;--ac:#d68a5c;--acf:#1d1a17;--dg:#e77}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 Georgia,"Times New Roman",serif;background-color:var(--bg)}
+#app{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+h1{font-size:1.5rem;margin:6px 0 2px}
+h2{font-size:1.3rem;margin:4px 0}
+.sub{color:var(--mut);font-size:.9rem;margin:0 0 12px}
+nav{display:flex;gap:8px;margin:10px 0 14px}
+button,select,input,textarea{font:inherit;color:var(--fg)}
+button{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.p{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+button.d{color:var(--dg);border-color:var(--dg)}
+button.on{border-color:var(--ac);color:var(--ac);font-weight:bold}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;min-height:44px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:10px 0 3px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:8px 0}
+.item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin:6px 0}
+.item small{color:var(--mut)}
+.chip{display:inline-block;margin:3px 6px 3px 0;padding:6px 12px;min-height:0;border-radius:20px;background:var(--bg)}
+.k{color:var(--mut);font-size:.85rem;margin-top:10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+textarea{min-height:160px;font:13px/1.35 monospace}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var KEY="familyTreeNotebook1",people=[],view={n:"list"},q="",armed="",msg="";
+try{people=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){people=[]}
+if(!Array.isArray(people))people=[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){msg="Couldn’t save in this browser. Use Backup to copy your data."}}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function get(id){return people.filter(function(p){return p.id===id})[0]}
+function nm(p){return((p.fn||"")+" "+(p.ln||"")).trim()||"Unnamed"}
+function yr(d){var m=/\d{4}/.exec(d||"");return m?m[0]:""}
+function span(p){var b=yr(p.bd),d=yr(p.dd);return b||d?(b||"?")+" – "+(d||(p.dd?"?":"")):""}
+function chip(id){var p=get(id);return p?'<button class="chip" data-go="'+id+'">'+esc(nm(p))+'</button>':""}
+function kids(id){return people.filter(function(x){return x.f===id||x.m===id})}
+function sibs(p){return people.filter(function(x){return x.id!==p.id&&((p.f&&x.f===p.f)||(p.m&&x.m===p.m))})}
+function rel(label,ids){ids=ids.filter(Boolean);return ids.length?'<div class="k">'+label+'</div>'+ids.map(chip).join(""):""}
+function fact(label,v){return v?'<div class="k">'+label+'</div><div>'+esc(v)+'</div>':""}
+
+function render(){
+ var h='<h1>Family Tree Notebook</h1><p class="sub">'+people.length+' '+(people.length===1?"person":"people")+' saved on this device</p>';
+ h+='<nav><button data-nav="list" class="'+(view.n==="list"||view.n==="person"||view.n==="edit"?"on":"")+'">People</button><button data-nav="backup" class="'+(view.n==="backup"?"on":"")+'">Backup</button></nav>';
+ if(msg){h+='<div class="card">'+esc(msg)+'</div>';msg=""}
+ if(view.n==="list")h+=list();
+ else if(view.n==="person")h+=person(get(view.id));
+ else if(view.n==="edit")h+=edit(view.id?get(view.id):null);
+ else h+=backup();
+ document.getElementById("app").innerHTML=h;
+}
+function list(){
+ var s=q.toLowerCase(),a=people.filter(function(p){return !s||(nm(p)+" "+(p.bp||"")+" "+(p.dp||"")+" "+(p.n||"")).toLowerCase().indexOf(s)>-1});
+ a.sort(function(x,y){return(x.ln||"").localeCompare(y.ln||"")||(x.fn||"").localeCompare(y.fn||"")});
+ var h='<div class="bar" style="margin-top:0"><input id="q" placeholder="Search names, places, notes" value="'+esc(q)+'" style="flex:1"><button class="p" data-new="1">+ Add</button></div>';
+ if(!people.length)return h+'<div class="empty">No one here yet.<br>Tap “+ Add” to start with yourself or the oldest relative you know.</div>';
+ if(!a.length)return h+'<div class="empty">No matches.</div>';
+ return h+a.map(function(p){return'<button class="item" data-go="'+p.id+'"><span>'+esc(nm(p))+'</span><small>'+esc(span(p))+'</small></button>'}).join("");
+}
+function person(p){
+ if(!p){view={n:"list"};return list()}
+ var spouse=p.s?[p.s]:[];
+ var h='<div class="card"><h2>'+esc(nm(p))+'</h2><div class="sub">'+esc(span(p))+'</div>';
+ h+=fact("Sex",p.sx)+fact("Born",[p.bd,p.bp].filter(Boolean).join(" · "))+fact("Died",[p.dd,p.dp].filter(Boolean).join(" · "));
+ h+=rel("Parents",[p.f,p.m])+rel("Spouse",spouse)+rel("Children",kids(p.id).map(function(x){return x.id}))+rel("Siblings",sibs(p).map(function(x){return x.id}));
+ h+=fact("Notes",p.n)+'</div>';
+ h+='<div class="bar"><button class="p" data-edit="'+p.id+'">Edit</button><button data-new="1" data-parentof="'+p.id+'">+ Add parent</button><button data-new="1" data-childof="'+p.id+'">+ Add child</button><button class="d" data-del="'+p.id+'">'+(armed===p.id?"Tap again to delete":"Delete")+'</button></div>';
+ return h+'<div class="bar"><button data-nav="list">← Back to list</button></div>';
+}
+function opts(sel,skip){return'<option value="">—</option>'+people.filter(function(x){return x.id!==skip}).sort(function(a,b){return nm(a).localeCompare(nm(b))}).map(function(x){return'<option value="'+x.id+'"'+(x.id===sel?" selected":"")+'>'+esc(nm(x)+(span(x)?" ("+span(x)+")":""))+'</option>'}).join("")}
+function edit(p){
+ var d=p||view.pre||{},id=p?p.id:"";
+ function f(l,k,t){return'<label>'+l+'</label><input id="e_'+k+'" type="'+(t||"text")+'" value="'+esc(d[k]||"")+'">'}
+ var h='<div class="card"><h2>'+(p?"Edit person":"New person")+'</h2>';
+ h+='<div class="row"><div>'+f("First &amp; middle names","fn")+'</div><div>'+f("Last name","ln")+'</div></div>';
+ h+='<label>Sex</label><select id="e_sx"><option value="">—</option><option'+(d.sx==="Female"?" selected":"")+'>Female</option><option'+(d.sx==="Male"?" selected":"")+'>Male</option></select>';
+ h+='<div class="row"><div>'+f("Birth date (any format)","bd")+'</div><div>'+f("Birth place","bp")+'</div></div>';
+ h+='<div class="row"><div>'+f("Death date","dd")+'</div><div>'+f("Death place","dp")+'</div></div>';
+ h+='<label>Father</label><select id="e_f">'+opts(d.f,id)+'</select><label>Mother</label><select id="e_m">'+opts(d.m,id)+'</select><label>Spouse</label><select id="e_s">'+opts(d.s,id)+'</select>';
+ h+='<label>Notes &amp; sources</label><textarea id="e_n" style="font:inherit;min-height:110px">'+esc(d.n||"")+'</textarea></div>';
+ return h+'<div class="bar"><button class="p" data-save="'+id+'">Save</button><button data-cancel="'+id+'">Cancel</button></div>';
+}
+function backup(){
+ var h='<div class="card"><h2>Backup &amp; move between devices</h2><p class="sub">Your tree lives only in this browser. To move it to another device, copy the text below, open this page on the other device, paste it into the box there, and tap Import.</p>';
+ h+='<label>Your data</label><textarea id="bk">'+esc(JSON.stringify(people))+'</textarea>';
+ h+='<div class="bar"><button class="p" data-copy="1">Copy</button><button data-imp="merge">Import (add &amp; update)</button><button class="d" data-imp="replace">'+(armed==="replace"?"Tap again to replace all":"Import (replace all)")+'</button></div></div>';
+ return h;
+}
+
+document.addEventListener("input",function(e){if(e.target.id==="q"){q=e.target.value;var pos=q.length;render();var el=document.getElementById("q");el.focus();el.setSelectionRange(pos,pos)}});
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;var D=b.dataset;
+ if(D.nav){armed="";view={n:D.nav}}
+ else if(D.go){armed="";view={n:"person",id:D.go}}
+ else if(D.edit){view={n:"edit",id:D.edit}}
+ else if(D.new){var pre={};if(D.parentof)view={n:"edit",pre:{},parentof:D.parentof};else if(D.childof){var c=get(D.childof);pre=c?{ln:c.sx==="Male"?c.ln:c.ln}:{};view={n:"edit",pre:{ln:(get(D.childof)||{}).ln||"",f:(get(D.childof)||{}).sx==="Male"?D.childof:"",m:(get(D.childof)||{}).sx==="Female"?D.childof:""}}}else view={n:"edit",pre:{}}}
+ else if(D.cancel!==undefined){view=D.cancel?{n:"person",id:D.cancel}:{n:"list"}}
+ else if(D.save!==undefined){doSave(D.save);return}
+ else if(D.del){if(armed===D.del){var id=D.del;people.forEach(function(x){if(x.f===id)x.f="";if(x.m===id)x.m="";if(x.s===id)x.s=""});people=people.filter(function(x){return x.id!==id});save();armed="";view={n:"list"}}else{armed=D.del}}
+ else if(D.copy){var t=document.getElementById("bk");t.select();try{navigator.clipboard.writeText(t.value).then(function(){msg="Copied."; render()},function(){document.execCommand("copy")})}catch(x){try{document.execCommand("copy")}catch(y){}}return}
+ else if(D.imp){doImport(D.imp);return}
+ render();window.scrollTo(0,0);
+});
+function doSave(id){
+ function v(k){return document.getElementById("e_"+k).value.trim()}
+ var d={fn:v("fn"),ln:v("ln"),sx:v("sx"),bd:v("bd"),bp:v("bp"),dd:v("dd"),dp:v("dp"),f:v("f"),m:v("m"),s:v("s"),n:v("n")};
+ if(!d.fn&&!d.ln){msg="Please enter at least a first or last name.";render();return}
+ var p=id?get(id):null;
+ if(!p){p={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};people.push(p)}
+ var oldS=p.s;Object.keys(d).forEach(function(k){p[k]=d[k]});
+ if(oldS&&oldS!==p.s){var o=get(oldS);if(o&&o.s===p.id)o.s=""}
+ if(p.s){var sp=get(p.s);if(sp){if(sp.s&&sp.s!==p.id){var ex=get(sp.s);if(ex&&ex.s===sp.id)ex.s=""}sp.s=p.id}}
+ if(view.parentof){var ch=get(view.parentof);if(ch){if(p.sx==="Female")ch.m=p.id;else ch.f=p.id}}
+ save();armed="";view={n:"person",id:p.id};render();window.scrollTo(0,0);
+}
+function doImport(mode){
+ var txt=document.getElementById("bk").value,arr;
+ try{arr=JSON.parse(txt)}catch(e){arr=null}
+ if(!Array.isArray(arr)||arr.some(function(x){return !x||typeof x.id!=="string"})){msg="That text isn’t valid backup data.";render();return}
+ if(mode==="replace"){if(armed!=="replace"){armed="replace";render();return}people=arr}
+ else{arr.forEach(function(n){var i=people.map(function(x){return x.id}).indexOf(n.id);if(i>-1)people[i]=n;else people.push(n)})}
+ armed="";save();msg="Imported "+arr.length+" "+(arr.length===1?"person":"people")+".";view={n:"list"};render();
+}
+render();
+</script>
+</body>
+</html>
